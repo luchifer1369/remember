@@ -1,16 +1,16 @@
-import React, { useState } from 'react';
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { COLORS, RADIUS, SPACING } from '../styles/theme';
+import { COLORS, RADIUS } from '../styles/theme';
 import { Ionicons } from '@expo/vector-icons';
 
-export default function AddReminderModal({ visible, onClose, onSave }) {
+// Tambahkan initialData di props
+export default function AddReminderModal({ visible, onClose, onSave, initialData }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(new Date());
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   
-  // State Baru untuk Scheduling
   const [mode, setMode] = useState('date'); // 'date' atau 'days'
   const [selectedDays, setSelectedDays] = useState([]); // Array hari (0-6)
 
@@ -23,6 +23,25 @@ export default function AddReminderModal({ visible, onClose, onSave }) {
     { id: 6, label: 'S', full: 'Sabtu' },
     { id: 0, label: 'M', full: 'Minggu' },
   ];
+
+  // Efek ini berjalan otomatis saat Modal dibuka, mengecek apakah ini mode Edit atau Tambah Baru
+  useEffect(() => {
+    if (visible) {
+      if (initialData) {
+        // Mode Edit: Isi form dengan data lama
+        setTitle(initialData.title || '');
+        setDate(initialData.time ? new Date(initialData.time) : new Date());
+        setMode(initialData.type || 'date');
+        setSelectedDays(initialData.repeatDays || []);
+      } else {
+        // Mode Tambah: Kosongkan form
+        setTitle('');
+        setDate(new Date());
+        setMode('date');
+        setSelectedDays([]);
+      }
+    }
+  }, [visible, initialData]);
 
   const toggleDay = (id) => {
     if (selectedDays.includes(id)) {
@@ -47,14 +66,16 @@ export default function AddReminderModal({ visible, onClose, onSave }) {
       specificDate: mode === 'date' ? date : null,
     };
     onSave(schedule);
-    onClose();
+    // Modal ditutup via onClose dari App.js
   };
 
   return (
     <Modal animationType="slide" transparent={true} visible={visible}>
       <View style={styles.overlay}>
         <View style={styles.content}>
-          <Text style={styles.title}>Konfigurasi Pengingat</Text>
+          <Text style={styles.title}>
+            {initialData ? 'Edit Pengingat' : 'Konfigurasi Pengingat'}
+          </Text>
           
           <TextInput 
             style={styles.input} 
@@ -113,11 +134,11 @@ export default function AddReminderModal({ visible, onClose, onSave }) {
             </TouchableOpacity>
           )}
 
-          {/* Jam Picker (Selalu Muncul) */}
+          {/* Jam Picker (Selalu Muncul) - Diperbarui Menampilkan Detik di Form Modal */}
           <TouchableOpacity style={styles.cardPicker} onPress={() => setShowTimePicker(true)}>
             <Ionicons name="time-outline" size={20} color={COLORS.primary} />
             <Text style={styles.pickerText}>
-              Jam: {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              Jam: {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </Text>
           </TouchableOpacity>
 
@@ -130,7 +151,11 @@ export default function AddReminderModal({ visible, onClose, onSave }) {
 
           <View style={styles.buttonRow}>
             <TouchableOpacity style={styles.btnCancel} onPress={onClose}><Text style={styles.btnCancelText}>Batal</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.btnSave} onPress={handleSave}><Text style={styles.btnSaveText}>Pasang Notif</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.btnSave} onPress={handleSave}>
+              <Text style={styles.btnSaveText}>
+                {initialData ? 'Simpan Edit' : 'Pasang Notif'}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
       </View>
@@ -140,7 +165,7 @@ export default function AddReminderModal({ visible, onClose, onSave }) {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'flex-end' },
-  content: { backgroundColor: COLORS.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 25, paddingBottom: 40 },
+  content: { backgroundColor: COLORS.white, borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, padding: 25, paddingBottom: 40 },
   title: { fontSize: 20, fontWeight: '800', color: COLORS.textHeader, marginBottom: 20, textAlign: 'center' },
   input: { backgroundColor: '#F1F5F9', padding: 18, borderRadius: 15, fontSize: 16, color: COLORS.textHeader, marginBottom: 20 },
   

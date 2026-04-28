@@ -3,8 +3,9 @@ import { FlatList, TouchableOpacity, StyleSheet, StatusBar, View, Text } from 'r
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
-import AsyncStorage from '@react-native-async-storage/async-storage'; // 1. Import AsyncStorage
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// IMPORT DIPERBAIKI (menggunakan ./src/...)
 import { COLORS } from './src/styles/theme';
 import Header from './src/components/Header';
 import ReminderCard from './src/components/ReminderCard';
@@ -14,8 +15,8 @@ import * as notificationHelper from './src/utils/notificationHelper';
 export default function App() {
   const [reminders, setReminders] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingItem, setEditingItem] = useState(null); 
 
-  // 2. Fungsi untuk menyimpan data ke memori HP
   const saveToStorage = async (newData) => {
     try {
       await AsyncStorage.setItem('@reminders_data', JSON.stringify(newData));
@@ -24,13 +25,20 @@ export default function App() {
     }
   };
 
-  // 3. Load data dari memori HP saat aplikasi pertama kali dibuka
   useEffect(() => {
     const loadData = async () => {
       try {
         const savedData = await AsyncStorage.getItem('@reminders_data');
         if (savedData !== null) {
-          setReminders(JSON.parse(savedData));
+          const parsed = JSON.parse(savedData);
+          const restored = parsed.map(item => ({
+            ...item,
+            rawSchedule: item.rawSchedule ? {
+              ...item.rawSchedule,
+              time: new Date(item.rawSchedule.time)
+            } : null
+          }));
+          setReminders(restored);
         }
       } catch (e) {
         console.error("Gagal memuat data", e);
@@ -41,8 +49,19 @@ export default function App() {
     notificationHelper.registerForPushNotificationsAsync();
   }, []);
 
+  // FORMAT WAKTU: Hanya Jam dan Menit (Tanpa Detik) untuk tampilan di Card
+  const formatTime = (dateObj) => {
+    const h = dateObj.getHours().toString().padStart(2, '0');
+    const m = dateObj.getMinutes().toString().padStart(2, '0');
+    return `${h}:${m}`;
+  };
+
   const handleSave = async (schedule) => {
     try {
+      if (editingItem) {
+        await Notifications.cancelScheduledNotificationAsync(editingItem.id);
+      }
+
       const notificationId = await notificationHelper.scheduleNotification(
         schedule.title,
         schedule.time,
@@ -53,14 +72,23 @@ export default function App() {
       const newEntry = {
         id: notificationId,
         title: schedule.title,
-        time: schedule.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        time: formatTime(schedule.time), 
         displaySub: schedule.type === 'days' ? 'Rutin' : 'Sekali Saja',
+        rawSchedule: schedule 
       };
       
-      // 4. Perbarui state dan simpan ke Storage
-      const updatedReminders = [newEntry, ...reminders];
+      let updatedReminders;
+      if (editingItem) {
+        updatedReminders = reminders.map(r => r.id === editingItem.id ? newEntry : r);
+      } else {
+        updatedReminders = [newEntry, ...reminders];
+      }
+
       setReminders(updatedReminders);
-      saveToStorage(updatedReminders); 
+      saveToStorage(updatedReminders);
+      
+      setModalVisible(false);
+      setEditingItem(null);
       
     } catch (error) {
       alert("Gagal menjadwalkan notifikasi.");
@@ -68,13 +96,19 @@ export default function App() {
   };
 
   const handleDelete = async (id) => {
-    // Batalkan jadwal notifikasi di sistem agar tidak tetap berbunyi
     await Notifications.cancelScheduledNotificationAsync(id);
-    
-    // Hapus dari state dan perbarui Storage
     const updatedReminders = reminders.filter(r => r.id !== id);
     setReminders(updatedReminders);
     saveToStorage(updatedReminders);
+  };
+
+  const handleEditClick = (item) => {
+    if(item.rawSchedule) {
+      setEditingItem({ id: item.id, ...item.rawSchedule });
+      setModalVisible(true);
+    } else {
+      alert("Tidak bisa mengedit data versi lama, silakan buat baru.");
+    }
   };
 
   return (
@@ -88,16 +122,30 @@ export default function App() {
           ListHeaderComponent={<Header count={reminders.length} />}
           renderItem={({ item }) => (
             <View style={{paddingHorizontal: 20}}>
-              {/* 5. Arahkan onDelete ke fungsi handleDelete yang baru */}
-              <ReminderCard item={item} onDelete={handleDelete} />
+              <ReminderCard 
+                item={item} 
+                onDelete={handleDelete} 
+                onEdit={() => handleEditClick(item)}
+              />
             </View>
           )}
           contentContainerStyle={{paddingBottom: 100}}
         />
 
-        <AddReminderModal visible={modalVisible} onClose={() => setModalVisible(false)} onSave={handleSave} />
+        <AddReminderModal 
+          visible={modalVisible} 
+          onClose={() => {
+            setModalVisible(false);
+            setEditingItem(null);
+          }} 
+          onSave={handleSave} 
+          initialData={editingItem} 
+        />
 
-        <TouchableOpacity style={styles.fab} onPress={() => setModalVisible(true)}>
+        <TouchableOpacity style={styles.fab} onPress={() => {
+          setEditingItem(null);
+          setModalVisible(true);
+        }}>
           <Ionicons name="add" size={32} color="white" />
         </TouchableOpacity>
       </SafeAreaView>
