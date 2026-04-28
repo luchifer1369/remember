@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { FlatList, TouchableOpacity, StyleSheet, StatusBar, View, Text } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'; // Library baru
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage'; // 1. Import AsyncStorage
 
 import { COLORS } from './src/styles/theme';
 import Header from './src/components/Header';
@@ -14,7 +15,29 @@ export default function App() {
   const [reminders, setReminders] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
 
+  // 2. Fungsi untuk menyimpan data ke memori HP
+  const saveToStorage = async (newData) => {
+    try {
+      await AsyncStorage.setItem('@reminders_data', JSON.stringify(newData));
+    } catch (e) {
+      console.error("Gagal menyimpan data", e);
+    }
+  };
+
+  // 3. Load data dari memori HP saat aplikasi pertama kali dibuka
   useEffect(() => {
+    const loadData = async () => {
+      try {
+        const savedData = await AsyncStorage.getItem('@reminders_data');
+        if (savedData !== null) {
+          setReminders(JSON.parse(savedData));
+        }
+      } catch (e) {
+        console.error("Gagal memuat data", e);
+      }
+    };
+
+    loadData();
     notificationHelper.registerForPushNotificationsAsync();
   }, []);
 
@@ -34,10 +57,24 @@ export default function App() {
         displaySub: schedule.type === 'days' ? 'Rutin' : 'Sekali Saja',
       };
       
-      setReminders([newEntry, ...reminders]);
+      // 4. Perbarui state dan simpan ke Storage
+      const updatedReminders = [newEntry, ...reminders];
+      setReminders(updatedReminders);
+      saveToStorage(updatedReminders); 
+      
     } catch (error) {
-      alert("Notifikasi mungkin terbatas di Expo Go. Gunakan waktu di masa depan.");
+      alert("Gagal menjadwalkan notifikasi.");
     }
+  };
+
+  const handleDelete = async (id) => {
+    // Batalkan jadwal notifikasi di sistem agar tidak tetap berbunyi
+    await Notifications.cancelScheduledNotificationAsync(id);
+    
+    // Hapus dari state dan perbarui Storage
+    const updatedReminders = reminders.filter(r => r.id !== id);
+    setReminders(updatedReminders);
+    saveToStorage(updatedReminders);
   };
 
   return (
@@ -51,7 +88,8 @@ export default function App() {
           ListHeaderComponent={<Header count={reminders.length} />}
           renderItem={({ item }) => (
             <View style={{paddingHorizontal: 20}}>
-              <ReminderCard item={item} onDelete={(id) => setReminders(reminders.filter(r => r.id !== id))} />
+              {/* 5. Arahkan onDelete ke fungsi handleDelete yang baru */}
+              <ReminderCard item={item} onDelete={handleDelete} />
             </View>
           )}
           contentContainerStyle={{paddingBottom: 100}}
