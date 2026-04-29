@@ -14,10 +14,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.wincent.reminderapp"
+      "bundleIdentifier": "com.L.reminderapp"
     },
     "android": {
-      "package": "com.wincent.reminderapp",
+      "package": "com.L.reminderapp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -42,6 +42,11 @@
         }
       ],
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "95651c63-679b-49bb-b279-1fd9cf2f02c9"
+      }
+    }
   }
 }
