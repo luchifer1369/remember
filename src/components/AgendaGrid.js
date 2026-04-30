@@ -15,6 +15,7 @@ import { RADIUS } from "../styles/theme";
 export default function AgendaGrid({ reminders = [], theme, isDarkMode }) {
   // START: [AGENDA_DATE_LOGIC]
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState(new Date());
   const maxDays = 7;
 
   const scrollViewRef = useRef(null);
@@ -251,6 +252,23 @@ export default function AgendaGrid({ reminders = [], theme, isDarkMode }) {
                 </Text>
               </View>
             )}
+
+            {/* GARIS INDIKATOR WAKTU REAL-TIME */}
+            {diffDays === 0 && (
+              <View
+                style={[
+                  styles.timeIndicator,
+                  {
+                    left:
+                      80 +
+                      currentTime.getHours() * 100 +
+                      (currentTime.getMinutes() / 60) * 100,
+                  },
+                ]}>
+                <View style={styles.timeDot} />
+                <View style={styles.timeLine} />
+              </View>
+            )}
           </View>
         </ScrollView>
       </View>
@@ -316,5 +334,34 @@ const styles = StyleSheet.create({
   },
   neonText: { color: "#000", fontWeight: "900", fontSize: 12 },
   emptyState: { height: 100 },
+
+  timeIndicator: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 10,
+    alignItems: 'center',
+    zIndex: 10, // Biar menimpa sel lain
+  },
+  timeDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#FF0055',
+    marginTop: 45, // Posisi pas di garis pemisah antara header dan tabel
+    shadowColor: '#FF0055',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  timeLine: {
+    width: 2,
+    flex: 1,
+    backgroundColor: '#FF0055',
+    opacity: 0.8,
+  
+  }
 });
 // END: [AGENDA_STYLES]
+// 332
