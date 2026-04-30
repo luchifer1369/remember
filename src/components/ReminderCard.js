@@ -1,84 +1,131 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { RADIUS } from '../styles/theme';
+// START: [CARD_IMPORTS]
+import React from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { RADIUS } from "../styles/theme";
+// END: [CARD_IMPORTS]
 
-export default function ReminderCard({ item, onDelete, onEdit, theme }) {
-  // Setup Animasi 3D Flip saat kartu muncul
-  const flipAnim = useRef(new Animated.Value(0)).current;
+// START: [CARD_MAIN_COMPONENT]
+export default function ReminderCard({ item, onEdit, onDelete, theme }) {
+  // START: [CARD_COLOR_LOGIC]
+  // Ambil warna yang dipilih user, kalau belum ada/jadwal lama, pakai warna primary default
+  const cardColor = theme[item.color] || theme.primary;
+  // END: [CARD_COLOR_LOGIC]
 
-  useEffect(() => {
-    Animated.spring(flipAnim, {
-      toValue: 1,
-      friction: 6,
-      tension: 40,
-      useNativeDriver: true,
-    }).start();
-  }, []);
-
-  // Kartu berputar dari -90 derajat (tidur) menjadi 0 derajat (berdiri menghadap kita)
-  const rotateX = flipAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['-90deg', '0deg']
-  });
-
+  // START: [CARD_RENDER]
   return (
-    <Animated.View style={[styles.cardContainer, { 
-      transform: [
-        { perspective: 800 }, 
-        { rotateX },
-        { scale: flipAnim.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }
-      ] 
-    }]}>
-      {/* Kartu Utama dengan Ilusi Ketebalan 3D */}
-      <View style={[styles.card, { 
-        backgroundColor: theme.card,
-        borderTopColor: theme.cardEdge,
-        borderBottomColor: theme.cardShadow,
-      }]}>
-        <View>
-          <Text style={[styles.cardTime, { color: theme.primary }]}>{item.time}</Text>
-          <Text style={[styles.cardTitle, { color: theme.textHeader }]}>{item.title}</Text>
-          <View style={[styles.badge, { backgroundColor: theme.primary + '20' }]}>
-            <Text style={[styles.cardSub, { color: theme.primary }]}>{item.displaySub}</Text>
-          </View>
-        </View>
-        <View style={styles.actionContainer}>
-          <TouchableOpacity onPress={() => onEdit(item)} style={[styles.iconButton, { backgroundColor: theme.primary + '15' }]}>
-            <Ionicons name="pencil-outline" size={20} color={theme.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => onDelete(item.id)} style={[styles.iconButton, { backgroundColor: theme.danger + '15' }]}>
-            <Ionicons name="trash-outline" size={20} color={theme.danger} />
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Animated.View>
-  );
-}
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.card,
+          borderColor: theme.border,
+          borderLeftColor: cardColor, // Ini yang bikin garis warna di pinggir kiri
+        },
+      ]}>
+      <View style={styles.content}>
+        {/* START: [CARD_NEON_DOT] */}
+        {/* Titik menyala di sebelah teks */}
+        <View
+          style={[
+            styles.colorDot,
+            {
+              backgroundColor: cardColor,
+              shadowColor: cardColor,
+            },
+          ]}
+        />
+        {/* END: [CARD_NEON_DOT] */}
 
+        {/* START: [CARD_TEXT_INFO] */}
+        <View style={styles.textContainer}>
+          <Text
+            style={[styles.title, { color: theme.textHeader }]}
+            numberOfLines={1}>
+            {item.title}
+          </Text>
+          <Text style={[styles.time, { color: theme.textSub }]}>
+            {item.time} • {item.displaySub}
+          </Text>
+        </View>
+        {/* END: [CARD_TEXT_INFO] */}
+      </View>
+
+      {/* START: [CARD_ACTIONS] */}
+      <View style={styles.actions}>
+        <TouchableOpacity
+          onPress={onEdit}
+          style={[styles.iconBtn, { backgroundColor: theme.input }]}>
+          <Ionicons name="pencil" size={18} color={theme.primary} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => onDelete(item.id)}
+          style={[styles.iconBtn, { backgroundColor: theme.input }]}>
+          <Ionicons name="trash" size={18} color={theme.danger} />
+        </TouchableOpacity>
+      </View>
+      {/* END: [CARD_ACTIONS] */}
+    </View>
+  );
+  // END: [CARD_RENDER]
+}
+// END: [CARD_MAIN_COMPONENT]
+
+// START: [CARD_STYLES]
 const styles = StyleSheet.create({
-  cardContainer: { marginBottom: 20 },
-  card: { 
-    padding: 22, 
-    borderRadius: RADIUS.l, 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
+  card: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    marginBottom: 15,
+    borderRadius: RADIUS.m,
     borderWidth: 1,
-    borderLeftColor: 'rgba(255,255,255,0.1)',
-    borderRightColor: 'rgba(255,255,255,0.1)',
-    borderTopWidth: 2, // Highlight cahaya
-    borderBottomWidth: 6, // Bayangan tebal 3D
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 15 },
-    shadowOpacity: 0.15,
-    shadowRadius: 15,
-    elevation: 8 
+    borderLeftWidth: 6, // Ketebalan aksen warna di kiri
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
   },
-  cardTime: { fontSize: 26, fontWeight: '900', marginBottom: 4, letterSpacing: 1 },
-  cardTitle: { fontSize: 17, fontWeight: '700', marginBottom: 10 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  cardSub: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 },
-  actionContainer: { flexDirection: 'row', gap: 10 },
-  iconButton: { padding: 12, borderRadius: 14 }
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    paddingRight: 10,
+  },
+  colorDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginRight: 15,
+    // Efek glow
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.9,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  textContainer: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: "bold",
+    marginBottom: 4,
+    letterSpacing: 0.5,
+  },
+  time: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  iconBtn: {
+    padding: 10,
+    borderRadius: RADIUS.s,
+  },
 });
+// END: [CARD_STYLES]
