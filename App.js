@@ -113,8 +113,8 @@ export default function App() {
     }
   };
 
-  const Container = isDarkMode ? LinearGradient : View;
-  const containerProps = isDarkMode ? { colors: COLORS.galaxy, style: { flex: 1 } } : { style: { flex: 1, backgroundColor: COLORS.background } };
+  const Container = LinearGradient;
+  const containerProps = isDarkMode ? { colors: COLORS.galaxy, style: { flex: 1 } } : { colors: COLORS.daylight, style: { flex: 1 } };
 
   return (
     <SafeAreaProvider>

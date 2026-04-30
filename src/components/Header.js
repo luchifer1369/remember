@@ -11,10 +11,10 @@ export default function Header({ count, theme, isDarkMode, onToggleTheme }) {
     return () => clearInterval(timer);
   }, []);
 
-  const ClockWrapper = isDarkMode ? LinearGradient : View;
+  const ClockWrapper = LinearGradient;
   const clockProps = isDarkMode 
     ? { colors: ['#4338CA', '#6D28D9'], start: {x:0, y:0}, end: {x:1, y:0}, style: styles.clockCard } 
-    : { style: [styles.clockCard, { backgroundColor: theme.primary }] };
+    : { colors: ['#6366F1', '#A855F7'], start: {x:0, y:0}, end: {x:1, y:0}, style: styles.clockCard };
 
   return (
     <View style={styles.container}>
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 26, fontWeight: 'bold' },
   subtitle: { fontSize: 14, marginTop: 2 },
   themeBtn: { width: 45, height: 45, borderRadius: 15, justifyContent: 'center', alignItems: 'center' },
-  clockCard: { borderRadius: 25, padding: 30, alignItems: 'center', elevation: 10 },
+  clockCard: { borderRadius: 25, padding: 30, alignItems: 'center', elevation: 0, shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 20 },
   clockText: { fontSize: 55, fontWeight: '900', color: '#FFF', letterSpacing: 2 },
   secondsText: { fontSize: 25, color: 'rgba(255,255,255,0.6)' },
   dateText: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 10, letterSpacing: 2, textTransform: 'uppercase' }

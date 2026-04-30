@@ -24,10 +24,24 @@ export default function ReminderCard({ item, onDelete, onEdit, theme }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, borderRadius: RADIUS.l, marginBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', elevation: 3 },
-  cardTime: { fontSize: 20, fontWeight: '800' },
-  cardTitle: { fontSize: 16, fontWeight: '600' },
-  cardSub: { fontSize: 12 },
+  card: { 
+    padding: 22, 
+    borderRadius: RADIUS.l, 
+    marginBottom: 16, 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.4)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.03,
+    shadowRadius: 20,
+    elevation: 0 
+  },
+  cardTime: { fontSize: 22, fontWeight: '800', marginBottom: 2 },
+  cardTitle: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
+  cardSub: { fontSize: 12, fontWeight: '500' },
   actionContainer: { flexDirection: 'row', gap: 15 },
   iconButton: { padding: 5 }
 });

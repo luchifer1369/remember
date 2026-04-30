@@ -61,13 +61,13 @@ export default function AddReminderModal({ visible, onClose, onSave, initialData
       >
         <View style={[styles.overlayBg, { backgroundColor: theme.overlay }]}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-            <View style={[styles.content, { backgroundColor: theme.card }]}>
+            <View style={[styles.content, { backgroundColor: theme.card, borderColor: theme.border }]}>
               <Text style={[styles.title, { color: theme.textHeader }]}>
                 {initialData ? 'Edit Pengingat' : 'Konfigurasi Baru'}
               </Text>
               
               <TextInput 
-                style={[styles.input, { backgroundColor: theme.input, color: theme.textHeader }]} 
+                style={[styles.input, { backgroundColor: theme.input, color: theme.textHeader, borderColor: theme.border }]} 
                 placeholder="Aktivitas apa, Bro?" 
                 placeholderTextColor={theme.textSub}
                 value={title} 
@@ -161,9 +161,20 @@ const styles = StyleSheet.create({
   overlay: { flex: 1 },
   overlayBg: { flex: 1, justifyContent: 'flex-end' },
   scrollContent: { flexGrow: 1, justifyContent: 'flex-end' },
-  content: { borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, padding: 25, paddingBottom: 40 },
+  content: { 
+    borderTopLeftRadius: RADIUS.xl, 
+    borderTopRightRadius: RADIUS.xl, 
+    padding: 25, 
+    paddingBottom: 40,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -10 },
+    shadowOpacity: 0.05,
+    shadowRadius: 20,
+    elevation: 0
+  },
   title: { fontSize: 20, fontWeight: '800', marginBottom: 20, textAlign: 'center' },
-  input: { padding: 18, borderRadius: 15, fontSize: 16, marginBottom: 20 },
+  input: { padding: 18, borderRadius: RADIUS.m, fontSize: 16, marginBottom: 20, borderWidth: 1 },
   modeContainer: { flexDirection: 'row', borderRadius: 12, padding: 5, marginBottom: 25 },
   modeBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
   modeText: { fontWeight: '600' },
@@ -174,9 +185,9 @@ const styles = StyleSheet.create({
   daysRow: { flexDirection: 'row', justifyContent: 'space-between' },
   dayCircle: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   dayLabel: { fontWeight: 'bold' },
-  cardPicker: { flexDirection: 'row', alignItems: 'center', padding: 18, borderRadius: 15, marginBottom: 12 },
+  cardPicker: { flexDirection: 'row', alignItems: 'center', padding: 18, borderRadius: RADIUS.m, marginBottom: 12 },
   pickerText: { marginLeft: 12, fontWeight: '700', fontSize: 15 },
   buttonRow: { flexDirection: 'row', marginTop: 10, gap: 12 },
-  btnCancel: { flex: 1, padding: 18, borderRadius: 15, alignItems: 'center' },
-  btnSave: { flex: 1, padding: 18, borderRadius: 15, alignItems: 'center' }
+  btnCancel: { flex: 1, padding: 18, borderRadius: RADIUS.m, alignItems: 'center' },
+  btnSave: { flex: 1, padding: 18, borderRadius: RADIUS.m, alignItems: 'center' }
 });
