@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, LayoutAnimation, Animated } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { RADIUS } from '../styles/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,8 +11,10 @@ export default function AddReminderModal({ visible, onClose, onSave, initialData
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [mode, setMode] = useState('date'); 
   const [selectedDays, setSelectedDays] = useState([]); 
+  
+  // Animasi 3D Entry untuk Modal Content
+  const slideAnim = useRef(new Animated.Value(0)).current;
 
-  // PERBAIKAN 1: Mengembalikan List Hari
   const daysList = [
     { id: 1, label: 'S' }, { id: 2, label: 'S' }, { id: 3, label: 'R' },
     { id: 4, label: 'K' }, { id: 5, label: 'J' }, { id: 6, label: 'S' }, { id: 0, label: 'M' }
@@ -20,6 +22,7 @@ export default function AddReminderModal({ visible, onClose, onSave, initialData
 
   useEffect(() => {
     if (visible) {
+      Animated.spring(slideAnim, { toValue: 1, tension: 50, friction: 7, useNativeDriver: true }).start();
       if (initialData) {
         setTitle(initialData.title || '');
         setDate(initialData.time ? new Date(initialData.time) : new Date());
@@ -28,8 +31,15 @@ export default function AddReminderModal({ visible, onClose, onSave, initialData
       } else {
         setTitle(''); setDate(new Date()); setMode('date'); setSelectedDays([]);
       }
+    } else {
+      slideAnim.setValue(0);
     }
   }, [visible, initialData]);
+
+  const switchMode = (newMode) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setMode(newMode);
+  };
 
   const toggleDay = (id) => {
     if (selectedDays.includes(id)) setSelectedDays(selectedDays.filter(d => d !== id));
@@ -52,50 +62,50 @@ export default function AddReminderModal({ visible, onClose, onSave, initialData
     });
   };
 
+  const rotateX = slideAnim.interpolate({ inputRange: [0, 1], outputRange: ['90deg', '0deg'] });
+  const translateY = slideAnim.interpolate({ inputRange: [0, 1], outputRange: [300, 0] });
+
   return (
-    <Modal animationType="slide" transparent={true} visible={visible}>
-      {/* PERBAIKAN 4: KeyboardAvoidingView agar input tidak tertutup keyboard */}
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined} 
-        style={styles.overlay}
-      >
+    <Modal animationType="fade" transparent={true} visible={visible}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
         <View style={[styles.overlayBg, { backgroundColor: theme.overlay }]}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-            <View style={[styles.content, { backgroundColor: theme.card, borderColor: theme.border }]}>
+            
+            <Animated.View style={[styles.content, { 
+              backgroundColor: theme.card, 
+              borderColor: theme.border,
+              transform: [{ perspective: 1000 }, { rotateX }, { translateY }]
+            }]}>
+              {/* Dekorasi 3D Handle */}
+              <View style={[styles.handle, { backgroundColor: theme.textSub }]} />
+
               <Text style={[styles.title, { color: theme.textHeader }]}>
-                {initialData ? 'Edit Pengingat' : 'Konfigurasi Baru'}
+                {initialData ? 'EDIT JADWAL' : 'JADWAL BARU'}
               </Text>
               
               <TextInput 
-                style={[styles.input, { backgroundColor: theme.input, color: theme.textHeader, borderColor: theme.border }]} 
+                style={[styles.input, { backgroundColor: theme.input, color: theme.textHeader, borderColor: theme.border, borderBottomWidth: 4, borderBottomColor: theme.cardShadow }]} 
                 placeholder="Aktivitas apa, Bro?" 
                 placeholderTextColor={theme.textSub}
                 value={title} 
                 onChangeText={setTitle} 
               />
 
-              <View style={[styles.modeContainer, { backgroundColor: theme.input }]}>
-                <TouchableOpacity 
-                  style={[styles.modeBtn, mode === 'date' && { backgroundColor: theme.card }]} 
-                  onPress={() => setMode('date')}
-                >
-                  <Text style={[styles.modeText, { color: mode === 'date' ? theme.primary : theme.textSub }]}>Tanggal</Text>
+              <View style={[styles.modeContainer, { backgroundColor: theme.input, borderBottomWidth: 4, borderBottomColor: theme.cardShadow }]}>
+                <TouchableOpacity style={[styles.modeBtn, mode === 'date' && { backgroundColor: theme.primary }]} onPress={() => switchMode('date')}>
+                  <Text style={[styles.modeText, { color: mode === 'date' ? '#FFF' : theme.textSub }]}>TANGGAL</Text>
                 </TouchableOpacity>
-                <TouchableOpacity 
-                  style={[styles.modeBtn, mode === 'days' && { backgroundColor: theme.card }]} 
-                  onPress={() => setMode('days')}
-                >
-                  <Text style={[styles.modeText, { color: mode === 'days' ? theme.primary : theme.textSub }]}>Rutin</Text>
+                <TouchableOpacity style={[styles.modeBtn, mode === 'days' && { backgroundColor: theme.primary }]} onPress={() => switchMode('days')}>
+                  <Text style={[styles.modeText, { color: mode === 'days' ? '#FFF' : theme.textSub }]}>RUTIN</Text>
                 </TouchableOpacity>
               </View>
 
-              {/* PERBAIKAN 1: Mengembalikan Tampilan Pemilih Hari */}
               {mode === 'days' && (
                 <View style={styles.section}>
                   <View style={styles.sectionHeader}>
-                    <Text style={[styles.sectionTitle, { color: theme.textHeader }]}>Pilih Hari Rutin</Text>
+                    <Text style={[styles.sectionTitle, { color: theme.textHeader }]}>PILIH HARI</Text>
                     <TouchableOpacity onPress={selectAllDays}>
-                      <Text style={[styles.selectAllText, { color: theme.primary }]}>{selectedDays.length === 7 ? 'Hapus Semua' : 'Pilih Semua'}</Text>
+                      <Text style={[styles.selectAllText, { color: theme.primary }]}>{selectedDays.length === 7 ? 'HAPUS SEMUA' : 'PILIH SEMUA'}</Text>
                     </TouchableOpacity>
                   </View>
                   <View style={styles.daysRow}>
@@ -106,7 +116,7 @@ export default function AddReminderModal({ visible, onClose, onSave, initialData
                             key={index} 
                             style={[
                               styles.dayCircle, 
-                              isActive ? { backgroundColor: theme.primary, borderColor: theme.primary } : { borderColor: theme.border }
+                              isActive ? { backgroundColor: theme.primary, borderBottomColor: theme.cardShadow, borderBottomWidth: 4 } : { backgroundColor: theme.input, borderBottomWidth: 2, borderBottomColor: theme.border }
                             ]}
                             onPress={() => toggleDay(day.id)}
                           >
@@ -119,37 +129,37 @@ export default function AddReminderModal({ visible, onClose, onSave, initialData
               )}
 
               {mode === 'date' && (
-                <TouchableOpacity style={[styles.cardPicker, { backgroundColor: theme.input }]} onPress={() => setShowDatePicker(true)}>
-                  <Ionicons name="calendar-outline" size={20} color={theme.primary} />
-                  <Text style={[styles.pickerText, { color: theme.primary }]}>
-                    Tanggal: {date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                <TouchableOpacity style={[styles.cardPicker, { backgroundColor: theme.input, borderBottomWidth: 4, borderBottomColor: theme.cardShadow }]} onPress={() => setShowDatePicker(true)}>
+                  <View style={[styles.iconBox, { backgroundColor: theme.primary + '20' }]}>
+                    <Ionicons name="calendar" size={24} color={theme.primary} />
+                  </View>
+                  <Text style={[styles.pickerText, { color: theme.textHeader }]}>
+                    {date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </Text>
                 </TouchableOpacity>
               )}
 
-              <TouchableOpacity style={[styles.cardPicker, { backgroundColor: theme.input }]} onPress={() => setShowTimePicker(true)}>
-                <Ionicons name="time-outline" size={20} color={theme.primary} />
-                <Text style={[styles.pickerText, { color: theme.primary }]}>
-                  Jam: {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              <TouchableOpacity style={[styles.cardPicker, { backgroundColor: theme.input, borderBottomWidth: 4, borderBottomColor: theme.cardShadow }]} onPress={() => setShowTimePicker(true)}>
+                <View style={[styles.iconBox, { backgroundColor: theme.danger + '20' }]}>
+                  <Ionicons name="time" size={24} color={theme.danger} />
+                </View>
+                <Text style={[styles.pickerText, { color: theme.textHeader }]}>
+                  {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </Text>
               </TouchableOpacity>
 
-              {showDatePicker && (
-                <DateTimePicker value={date} mode="date" minimumDate={new Date()} onChange={(e, d) => { setShowDatePicker(false); if(d) setDate(d); }} />
-              )}
-              {showTimePicker && (
-                <DateTimePicker value={date} mode="time" is24Hour={true} onChange={(e, d) => { setShowTimePicker(false); if(d) setDate(d); }} />
-              )}
+              {showDatePicker && <DateTimePicker value={date} mode="date" minimumDate={new Date()} onChange={(e, d) => { setShowDatePicker(false); if(d) setDate(d); }} />}
+              {showTimePicker && <DateTimePicker value={date} mode="time" is24Hour={true} onChange={(e, d) => { setShowTimePicker(false); if(d) setDate(d); }} />}
 
               <View style={styles.buttonRow}>
-                <TouchableOpacity style={[styles.btnCancel, { backgroundColor: theme.input }]} onPress={onClose}>
-                  <Text style={{ color: theme.textSub, fontWeight: '700' }}>Batal</Text>
+                <TouchableOpacity style={[styles.btnCancel, { backgroundColor: theme.input, borderBottomWidth: 4, borderBottomColor: theme.border }]} onPress={onClose}>
+                  <Text style={{ color: theme.textSub, fontWeight: '800', letterSpacing: 1 }}>BATAL</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnSave, { backgroundColor: theme.primary }]} onPress={handleSave}>
-                  <Text style={{ color: 'white', fontWeight: '800' }}>Simpan</Text>
+                <TouchableOpacity style={[styles.btnSave, { backgroundColor: theme.primary, borderBottomWidth: 4, borderBottomColor: theme.cardShadow }]} onPress={handleSave}>
+                  <Text style={{ color: 'white', fontWeight: '900', letterSpacing: 1 }}>SIMPAN</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </Animated.View>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -168,26 +178,28 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     borderWidth: 1,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 20,
-    elevation: 0
+    shadowOffset: { width: 0, height: -20 },
+    shadowOpacity: 0.3,
+    shadowRadius: 30,
+    elevation: 20
   },
-  title: { fontSize: 20, fontWeight: '800', marginBottom: 20, textAlign: 'center' },
-  input: { padding: 18, borderRadius: RADIUS.m, fontSize: 16, marginBottom: 20, borderWidth: 1 },
-  modeContainer: { flexDirection: 'row', borderRadius: 12, padding: 5, marginBottom: 25 },
-  modeBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
-  modeText: { fontWeight: '600' },
+  handle: { width: 50, height: 6, borderRadius: 3, alignSelf: 'center', marginBottom: 25, opacity: 0.3 },
+  title: { fontSize: 22, fontWeight: '900', marginBottom: 25, textAlign: 'center', letterSpacing: 2 },
+  input: { padding: 18, borderRadius: RADIUS.m, fontSize: 16, marginBottom: 20, borderWidth: 1, fontWeight: '700' },
+  modeContainer: { flexDirection: 'row', borderRadius: 16, padding: 6, marginBottom: 25, borderWidth: 1 },
+  modeBtn: { flex: 1, paddingVertical: 14, alignItems: 'center', borderRadius: 12 },
+  modeText: { fontWeight: '800', letterSpacing: 1 },
   section: { marginBottom: 25 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 },
-  sectionTitle: { fontWeight: '700' },
-  selectAllText: { fontSize: 12, fontWeight: '600' },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15, alignItems: 'center' },
+  sectionTitle: { fontWeight: '900', letterSpacing: 1 },
+  selectAllText: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   daysRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  dayCircle: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
-  dayLabel: { fontWeight: 'bold' },
-  cardPicker: { flexDirection: 'row', alignItems: 'center', padding: 18, borderRadius: RADIUS.m, marginBottom: 12 },
-  pickerText: { marginLeft: 12, fontWeight: '700', fontSize: 15 },
-  buttonRow: { flexDirection: 'row', marginTop: 10, gap: 12 },
-  btnCancel: { flex: 1, padding: 18, borderRadius: RADIUS.m, alignItems: 'center' },
-  btnSave: { flex: 1, padding: 18, borderRadius: RADIUS.m, alignItems: 'center' }
+  dayCircle: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
+  dayLabel: { fontWeight: '900' },
+  cardPicker: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: RADIUS.m, marginBottom: 15, borderWidth: 1 },
+  iconBox: { padding: 12, borderRadius: 14, marginRight: 15 },
+  pickerText: { fontWeight: '800', fontSize: 16 },
+  buttonRow: { flexDirection: 'row', marginTop: 20, gap: 15 },
+  btnCancel: { flex: 1, padding: 20, borderRadius: RADIUS.m, alignItems: 'center', borderWidth: 1 },
+  btnSave: { flex: 1, padding: 20, borderRadius: RADIUS.m, alignItems: 'center' }
 });

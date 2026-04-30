@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FlatList, TouchableOpacity, StyleSheet, StatusBar, View, useColorScheme } from 'react-native';
+import { FlatList, TouchableOpacity, StyleSheet, StatusBar, View, useColorScheme, LayoutAnimation, Platform, UIManager } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient'; 
@@ -11,6 +11,10 @@ import Header from './src/components/Header';
 import ReminderCard from './src/components/ReminderCard';
 import AddReminderModal from './src/components/AddReminderModal';
 import * as notificationHelper from './src/utils/notificationHelper';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 export default function App() {
   const systemColorScheme = useColorScheme();
@@ -24,6 +28,7 @@ export default function App() {
   const [editingItem, setEditingItem] = useState(null); 
 
   const toggleTheme = async () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     const newTheme = themeMode === 'dark' ? 'light' : 'dark';
     setThemeMode(newTheme); 
     try { await AsyncStorage.setItem('@theme_mode', newTheme); } 
@@ -46,13 +51,12 @@ export default function App() {
           const parsed = JSON.parse(savedData);
           const now = new Date();
           
-          // PERBAIKAN 2: Filter data untuk menghapus jadwal "Sekali Saja" yang sudah lewat
           const validReminders = parsed.filter(item => {
             if (item.rawSchedule && item.rawSchedule.type === 'date') {
               const itemTime = new Date(item.rawSchedule.time);
-              return itemTime > now; // Hanya simpan jika waktunya belum terlewati
+              return itemTime > now; 
             }
-            return true; // Jika Rutin, tetap simpan
+            return true; 
           }).map(item => ({
             ...item,
             rawSchedule: item.rawSchedule ? { ...item.rawSchedule, time: new Date(item.rawSchedule.time) } : null
@@ -60,7 +64,6 @@ export default function App() {
 
           setReminders(validReminders);
           
-          // Simpan ulang ke storage jika ada data kedaluwarsa yang baru saja dihapus
           if (validReminders.length !== parsed.length) {
             saveToStorage(validReminders);
           }
@@ -90,14 +93,14 @@ export default function App() {
         id, 
         title: s.title, 
         time: formatTime(s.time), 
-        displaySub: s.type === 'days' ? 'Rutin' : 'Sekali Saja', 
+        displaySub: s.type === 'days' ? 'RUTIN' : 'SEKALI', 
         rawSchedule: s 
       };
       
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.spring);
+
       let updatedReminders;
       if (editingItem) {
-        // PERBAIKAN 3: Mencegah data double saat di-edit
-        // Hapus data lama berdasarkan ID, lalu masukkan data hasil edit di urutan teratas
         const filtered = reminders.filter(r => r.id !== editingItem.id);
         updatedReminders = [newEntry, ...filtered];
       } else {
@@ -133,6 +136,7 @@ export default function App() {
                 <ReminderCard 
                   item={item} 
                   onDelete={(id) => {
+                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                     Notifications.cancelScheduledNotificationAsync(id);
                     const filtered = reminders.filter(r => r.id !== id);
                     setReminders(filtered);
@@ -143,7 +147,7 @@ export default function App() {
                 />
               </View>
             )}
-            contentContainerStyle={{paddingBottom: 100}}
+            contentContainerStyle={{paddingBottom: 120}}
           />
 
           <AddReminderModal 
@@ -154,9 +158,21 @@ export default function App() {
             theme={COLORS} 
           />
 
-          <TouchableOpacity style={[styles.fab, { backgroundColor: isDarkMode ? '#6366F1' : COLORS.primary }]} onPress={() => { setEditingItem(null); setModalVisible(true); }}>
-            <Ionicons name="add" size={32} color="white" />
-          </TouchableOpacity>
+          {/* Tombol 3D Tebal */}
+          <View style={styles.fabContainer}>
+            <TouchableOpacity 
+              style={[styles.fab, { 
+                backgroundColor: COLORS.primary,
+                borderTopColor: COLORS.cardEdge,
+                borderBottomColor: COLORS.cardShadow,
+              }]} 
+              activeOpacity={0.7}
+              onPress={() => { setEditingItem(null); setModalVisible(true); }}
+            >
+              <Ionicons name="add" size={38} color="#FFF" style={{ textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: {width: 0, height: 2}, textShadowRadius: 5 }} />
+            </TouchableOpacity>
+          </View>
+
         </SafeAreaView>
       </Container>
     </SafeAreaProvider>
@@ -164,5 +180,6 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  fab: { position: 'absolute', bottom: 40, right: 30, width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', elevation: 8 },
+  fabContainer: { position: 'absolute', bottom: 40, alignSelf: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 20 }, shadowOpacity: 0.4, shadowRadius: 20, elevation: 15 },
+  fab: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderTopWidth: 2, borderBottomWidth: 8 }
 });
